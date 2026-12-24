@@ -92,6 +92,11 @@ footer{text-align:center;color:#8490a3;font-size:12px;padding:25px 10px 90px}
 .lang-switch{position:fixed;top:12px;right:12px;z-index:99;border:0;border-radius:22px;padding:10px 16px;background:#ffc928;color:#171923;font-weight:900;box-shadow:0 3px 12px #0003;cursor:pointer}
 [dir="rtl"]{text-align:right}[dir="rtl"] .head,[dir="rtl"] .categories,[dir="rtl"] .grid{direction:rtl}[dir="rtl"] .hero{direction:rtl}[dir="rtl"] .hero-art{right:auto;left:9%}
 </style>
+<style>
+@media (max-width:700px){.bottom{padding-bottom:calc(15px + env(safe-area-inset-bottom));}.float-wa{bottom:calc(92px + env(safe-area-inset-bottom));}footer{padding-bottom:calc(85px + env(safe-area-inset-bottom));}}
+a:focus-visible,button:focus-visible{outline:3px solid #ffbf24;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
 <button class="lang-switch" id="langSwitch" type="button" aria-label="Change language">العربية</button>
@@ -198,13 +203,14 @@ footer{text-align:center;color:#8490a3;font-size:12px;padding:25px 10px 90px}
   document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';
   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
   while(n=walker.nextNode()){
+   if(['SCRIPT','STYLE','NOSCRIPT'].includes(n.parentElement?.tagName)) continue;
    const raw=n.nodeValue, key=raw.trim(); if(!key)continue;
    if(!originals.has(n)) originals.set(n,raw);
    const base=originals.get(n), k=base.trim();
    if(ar && translations[k]) n.nodeValue=base.replace(k,translations[k]);
    else if(!ar) n.nodeValue=base;
   }
-  document.getElementById('langSwitch').textContent=ar?'English':'العربية';
+  const switcher=document.getElementById('langSwitch'); switcher.textContent=ar?'English':'العربية'; switcher.setAttribute('aria-label',ar?'Switch to English':'التبديل إلى العربية');
  }
  let arabic=false;document.getElementById('langSwitch').addEventListener('click',()=>{arabic=!arabic;setLang(arabic)});
 })();
@@ -220,14 +226,15 @@ footer{text-align:center;color:#8490a3;font-size:12px;padding:25px 10px 90px}
     if(paused) return;
     const first=slider.querySelector('.prize-slide');
     if(!first) return;
-    const step=first.getBoundingClientRect().width+14;
+    const step=(first.getBoundingClientRect().width+14)*(document.documentElement.dir==='rtl'?-1:1);
     const max=slider.scrollWidth-slider.clientWidth;
-    if(slider.scrollLeft>=max-8){slider.scrollTo({left:0,behavior:'smooth'});}
+    if(Math.abs(slider.scrollLeft)>=max-8){slider.scrollTo({left:0,behavior:'smooth'});}
     else{slider.scrollBy({left:step,behavior:'smooth'});}
-    const index=Math.round(slider.scrollLeft/step)%dots.length;
+    const index=dots.length?Math.round(Math.abs(slider.scrollLeft/step))%dots.length:0;
     dots.forEach((d,i)=>d.classList.toggle('active',i===index));
   }
-  function start(){if(timer) clearInterval(timer);timer=setInterval(move,2800);}
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  function start(){if(timer) clearInterval(timer);if(!reduced.matches) timer=setInterval(move,2800);}
   function stop(){paused=true;}
   function resume(){paused=false;}
   slider.addEventListener('touchstart',stop,{passive:true});
@@ -236,6 +243,8 @@ footer{text-align:center;color:#8490a3;font-size:12px;padding:25px 10px 90px}
   slider.addEventListener('mouseleave',resume);
   slider.addEventListener('focusin',stop);
   slider.addEventListener('focusout',resume);
+  slider.addEventListener('scroll',()=>{const first=slider.querySelector('.prize-slide');if(!first||!dots.length)return;const step=first.getBoundingClientRect().width+14;const index=Math.min(dots.length-1,Math.round(Math.abs(slider.scrollLeft)/step));dots.forEach((d,i)=>d.classList.toggle('active',i===index));},{passive:true});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInterval(timer);timer=null;}else start();});
   start();
 })();
 </script>
